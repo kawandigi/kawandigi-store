@@ -12,6 +12,8 @@ let storeSettings = {
 };
 let allLicenses = [];
 let allMembers = [];
+let allOrders = [];
+let allVouchers = [];
 
 function showToast(msg, isError = false) {
     const el = document.getElementById('admin-toast');
@@ -21,6 +23,16 @@ function showToast(msg, isError = false) {
     el.classList.remove('hidden');
     clearTimeout(window.__kdToastTimer);
     window.__kdToastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function formatRupiah(num) {
+    return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+}
+
+function normalizeWaPhone(raw) {
+    let p = String(raw || '').replace(/[^0-9]/g, '');
+    if (p.startsWith('0')) p = '62' + p.slice(1);
+    return p;
 }
 
 function initTheme() {
@@ -134,7 +146,9 @@ function initTabs() {
 
 async function loadAllDashboardData() {
     await Promise.all([
+        loadOrders(),
         loadStoreCatalog(),
+        loadVouchers(),
         loadLicenses(),
         loadMembers()
     ]);
@@ -147,6 +161,264 @@ function updateOverviewStats() {
     document.getElementById('stat-active-licenses').textContent = allLicenses.filter(l => l.status === 'active').length;
     document.getElementById('stat-unused-licenses').textContent = allLicenses.filter(l => l.status === 'unused').length;
     document.getElementById('stat-total-members').textContent = allMembers.length;
+
+    const pendingCount = allOrders.filter(o => o.status === 'pending').length;
+    const badge = document.getElementById('badge-pending-orders');
+    if (badge) {
+        badge.textContent = pendingCount;
+        badge.classList.toggle('hidden', pendingCount === 0);
+    }
+}
+
+// =========================================================================
+// TAB 0: PESANAN MASUK (ORDERS)
+// =========================================================================
+async function loadOrders() {
+    try {
+        const res = await apiFetch('/api/store/admin/orders');
+        if (res.status === 'success' && Array.isArray(res.data)) {
+            allOrders = res.data;
+            renderOrdersTable();
+        }
+    } catch (e) {
+        console.warn('Load orders error:', e);
+    }
+}
+
+function renderOrdersTable() {
+    const tbody = document.getElementById('admin-orders-body');
+    if (!tbody) return;
+
+    const statusFilter = document.getElementById('filter-order-status')?.value || 'all';
+    const q = (document.getElementById('search-order')?.value || '').trim().toLowerCase();
+
+    const filtered = allOrders.filter(o => {
+        const matchStatus = statusFilter === 'all' || o.status === statusFilter;
+        const matchSearch = !q ||
+            (o.order_id || '').toLowerCase().includes(q) ||
+            (o.customer_name || '').toLowerCase().includes(q) ||
+            (o.customer_email || '').toLowerCase().includes(q) ||
+            String(o.final_amount || '').includes(q);
+        return matchStatus && matchSearch;
+    });
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada pesanan.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = filtered.map(o => {
+        const dateStr = o.created_at ? new Date(o.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+        let statusBadge = '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-bold text-[10px]">Pending</span>';
+        if (o.status === 'paid') statusBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold text-[10px]">Lunas</span>';
+        if (o.status === 'cancelled') statusBadge = '<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 font-bold text-[10px]">Dibatalkan</span>';
+
+        const custWa = normalizeWaPhone(o.customer_wa);
+        const waReplyText = o.license_key
+            ? `Halo Kak ${o.customer_name}, pembayaran untuk *${o.product_name} (${o.package_name})* (Invoice ${o.order_id}) sudah kami terima!\n\nBerikut Kode Lisensi Anda:\n*${o.license_key}*\n\nSilakan login dengan email Google (${o.customer_email}) di https://tools.kawandigi.site lalu masukkan kode lisensi di menu Toko VIP / Lisensi. Terima kasih!`
+            : `Halo Kak ${o.customer_name}, pembayaran untuk *${o.product_name}* (Invoice ${o.order_id}) sudah kami konfirmasi! Berikut akses produk Anda: `;
+
+        return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 align-top">
+                <td class="py-3 pr-3">
+                    <div class="font-mono font-bold text-[#5551FA] dark:text-[#A6A1FD]">${o.order_id}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">${dateStr}</div>
+                </td>
+                <td class="py-3 px-3">
+                    <div class="font-bold">${o.customer_name}</div>
+                    <div class="text-[10px] text-slate-500 font-mono">${o.customer_email}</div>
+                    <div class="text-[10px] text-slate-500">${o.customer_wa}</div>
+                </td>
+                <td class="py-3 px-3">
+                    <div class="font-bold">${o.product_name}</div>
+                    <div class="text-[10px] text-slate-500">${o.package_name || '-'}</div>
+                    ${o.voucher_code ? `<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[9px] font-bold">Voucher: ${o.voucher_code} (-${formatRupiah(o.discount_amount)})</span>` : ''}
+                </td>
+                <td class="py-3 px-3">
+                    <div class="font-mono font-black text-sm text-[#1E1B4B] dark:text-white">${formatRupiah(o.final_amount)}</div>
+                    ${o.unique_code > 0 ? `<div class="text-[10px] text-emerald-500 font-semibold">Kode unik: -${formatRupiah(o.unique_code)}</div>` : ''}
+                </td>
+                <td class="py-3 px-3 space-y-1">
+                    <div>${statusBadge}</div>
+                    ${o.license_key ? `<div class="font-mono text-[10px] font-bold text-[#5551FA] dark:text-[#A6A1FD] select-all">${o.license_key}</div>` : ''}
+                </td>
+                <td class="py-3 pl-3 text-right">
+                    <div class="flex flex-wrap justify-end gap-1.5">
+                        ${o.status === 'pending' ? `
+                            <button type="button" data-approve-lic="${o.order_id}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px]">
+                                Approve + Lisensi
+                            </button>
+                            <button type="button" data-approve-only="${o.order_id}" class="px-2.5 py-1.5 rounded-lg bg-[#5551FA] hover:bg-[#3B38D4] text-white font-bold text-[10px]">
+                                Approve Saja
+                            </button>
+                            <button type="button" data-cancel-order="${o.order_id}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 font-bold text-[10px]">
+                                Batal
+                            </button>
+                        ` : o.status === 'paid' && custWa ? `
+                            <a href="https://wa.me/${custWa}?text=${encodeURIComponent(waReplyText)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] inline-flex items-center gap-1">
+                                <i data-lucide="message-circle" class="w-3 h-3"></i>
+                                <span>Kirim ke WA</span>
+                            </a>
+                        ` : `
+                            <button type="button" data-del-order="${o.order_id}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 font-bold text-[10px]">
+                                Hapus
+                            </button>
+                        `}
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    tbody.querySelectorAll('[data-approve-lic]').forEach(btn => {
+        btn.addEventListener('click', () => approveOrder(btn.dataset.approveLic, true));
+    });
+    tbody.querySelectorAll('[data-approve-only]').forEach(btn => {
+        btn.addEventListener('click', () => approveOrder(btn.dataset.approveOnly, false));
+    });
+    tbody.querySelectorAll('[data-cancel-order]').forEach(btn => {
+        btn.addEventListener('click', () => cancelOrder(btn.dataset.cancelOrder, false));
+    });
+    tbody.querySelectorAll('[data-del-order]').forEach(btn => {
+        btn.addEventListener('click', () => cancelOrder(btn.dataset.delOrder, true));
+    });
+
+    if (window.lucide) window.lucide.createIcons();
+}
+
+async function approveOrder(orderId, generateLicense) {
+    try {
+        const res = await apiFetch('/api/store/admin/orders/approve', {
+            method: 'POST',
+            body: JSON.stringify({ order_id: orderId, generate_license: generateLicense })
+        });
+        if (res.status === 'success') {
+            showToast(res.data.license_key ? `Order lunas! Lisensi ${res.data.license_key} diterbitkan.` : 'Order berhasil di-approve!');
+            await Promise.all([loadOrders(), loadLicenses()]);
+            updateOverviewStats();
+        }
+    } catch (e) { showToast(e.message, true); }
+}
+
+async function cancelOrder(orderId, hardDelete) {
+    if (!confirm(hardDelete ? `Hapus permanen order ${orderId}?` : `Batalkan order ${orderId}?`)) return;
+    try {
+        await apiFetch('/api/store/admin/orders/cancel', {
+            method: 'POST',
+            body: JSON.stringify({ order_id: orderId, hard_delete: hardDelete })
+        });
+        showToast(hardDelete ? 'Order dihapus.' : 'Order dibatalkan.');
+        await loadOrders();
+        updateOverviewStats();
+    } catch (e) { showToast(e.message, true); }
+}
+
+function initOrderControls() {
+    document.getElementById('filter-order-status')?.addEventListener('change', renderOrdersTable);
+    document.getElementById('search-order')?.addEventListener('input', renderOrdersTable);
+    document.getElementById('btn-refresh-orders')?.addEventListener('click', async () => {
+        await loadOrders();
+        updateOverviewStats();
+        showToast('Daftar pesanan diperbarui.');
+    });
+}
+
+// =========================================================================
+// TAB: VOUCHER DISKON
+// =========================================================================
+async function loadVouchers() {
+    try {
+        const res = await apiFetch('/api/store/admin/vouchers');
+        if (res.status === 'success' && Array.isArray(res.data)) {
+            allVouchers = res.data;
+            renderVouchersTable();
+        }
+    } catch (e) {
+        console.warn('Load vouchers error:', e);
+    }
+}
+
+function renderVouchersTable() {
+    const tbody = document.getElementById('admin-vouchers-body');
+    if (!tbody) return;
+
+    if (allVouchers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada kode voucher.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = allVouchers.map(v => {
+        const discLabel = v.discount_type === 'percent' ? `${v.discount_value}%` : formatRupiah(v.discount_value);
+        const usageLabel = v.max_uses > 0 ? `${v.used_count} / ${v.max_uses}` : `${v.used_count} / ∞`;
+        const statusBadge = v.active
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold text-[10px]">Aktif</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-400 font-bold text-[10px]">Nonaktif</span>';
+
+        return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                <td class="py-2.5 pr-3 font-mono font-black text-[#5551FA] dark:text-[#A6A1FD]">${v.code}</td>
+                <td class="py-2.5 px-3 font-bold">${discLabel}</td>
+                <td class="py-2.5 px-3 font-mono">${usageLabel}</td>
+                <td class="py-2.5 px-3">${statusBadge}</td>
+                <td class="py-2.5 pl-3 text-right space-x-1.5">
+                    <button type="button" data-toggle-v="${v.code}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-[10px]">
+                        ${v.active ? 'Nonaktifkan' : 'Aktifkan'}
+                    </button>
+                    <button type="button" data-del-v="${v.code}" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 font-bold text-[10px]">
+                        Hapus
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    tbody.querySelectorAll('[data-toggle-v]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const v = allVouchers.find(x => x.code === btn.dataset.toggleV);
+            if (!v) return;
+            await apiFetch('/api/store/admin/vouchers/save', {
+                method: 'POST',
+                body: JSON.stringify({ ...v, active: !v.active })
+            });
+            await loadVouchers();
+            showToast(`Voucher ${v.code} diperbarui.`);
+        });
+    });
+
+    tbody.querySelectorAll('[data-del-v]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const code = btn.dataset.delV;
+            if (!confirm(`Hapus voucher ${code}?`)) return;
+            await apiFetch('/api/store/admin/vouchers/delete', {
+                method: 'POST',
+                body: JSON.stringify({ code })
+            });
+            await loadVouchers();
+            showToast(`Voucher ${code} dihapus.`);
+        });
+    });
+}
+
+function initVoucherForm() {
+    document.getElementById('form-add-voucher')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = document.getElementById('v-code').value.trim().toUpperCase();
+        const discount_type = document.getElementById('v-type').value;
+        const discount_value = parseInt(document.getElementById('v-value').value, 10) || 0;
+        const max_uses = parseInt(document.getElementById('v-max-uses').value, 10) || 0;
+
+        try {
+            const res = await apiFetch('/api/store/admin/vouchers/save', {
+                method: 'POST',
+                body: JSON.stringify({ code, discount_type, discount_value, max_uses, active: true })
+            });
+            if (res.status === 'success') {
+                document.getElementById('form-add-voucher').reset();
+                await loadVouchers();
+                showToast(`Voucher ${res.code} berhasil disimpan!`);
+            }
+        } catch (err) { showToast(err.message, true); }
+    });
 }
 
 // =========================================================================
@@ -630,6 +902,8 @@ function initSettingsForm() {
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
     initTabs();
+    initOrderControls();
+    initVoucherForm();
     initProductEditor();
     initLicenseControls();
     initSettingsForm();

@@ -220,10 +220,10 @@
                                     <span>Coba / Buka Aplikasi</span>
                                     <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
                                 </a>
-                                <a href="https://wa.me/6282245565454?text=Halo%20Admin%20KawanDigi,%20saya%20ingin%20membeli%20Lisensi%20KawanDigi%20Creator%20Tools." target="_blank" rel="noopener noreferrer" class="flex-1 py-3 px-4 rounded-xl bg-[#FF7A00] hover:bg-[#F59E0B] text-white font-black text-xs text-center transition shadow-md flex items-center justify-center gap-1.5">
-                                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                <button type="button" id="btn-spotlight-buy" class="flex-1 py-3 px-4 rounded-xl bg-[#FF7A00] hover:bg-[#F59E0B] text-white font-black text-xs text-center transition shadow-md flex items-center justify-center gap-1.5">
+                                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                                     <span>Beli Lisensi</span>
-                                </a>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -355,6 +355,134 @@
             </div>
 
             <div id="modal-prod-footer" class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0F0F23]/50 flex items-center justify-end gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- Modal Checkout & Pembayaran QRIS (Kode Unik Pengurang + Voucher) -->
+    <div id="modal-checkout" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 hidden">
+        <div class="bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-700 rounded-3xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#5551FA] to-[#3B38D4] text-white flex items-center justify-center">
+                        <i data-lucide="qr-code" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="checkout-modal-title" class="text-sm sm:text-base font-black text-[#1E1B4B] dark:text-white">Checkout Pesanan</h3>
+                        <p id="checkout-modal-sub" class="text-[11px] text-slate-500 dark:text-slate-400">Isi data untuk mendapatkan nominal kode unik &amp; QRIS</p>
+                    </div>
+                </div>
+                <button type="button" id="btn-close-checkout" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- STEP 1: FORM CHECKOUT -->
+            <form id="checkout-form" class="p-5 overflow-y-auto space-y-4 text-xs flex-1">
+                <div>
+                    <label class="block font-bold mb-1.5 text-[#1E1B4B] dark:text-slate-200">Pilih Paket</label>
+                    <select id="co-package" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 font-bold text-[#1E1B4B] dark:text-white focus:outline-none focus:border-[#5551FA]"></select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold mb-1 text-[#1E1B4B] dark:text-slate-200">Nama Lengkap *</label>
+                        <input type="text" id="co-name" required placeholder="Contoh: Budi Santoso" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-[#5551FA]">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1 text-[#1E1B4B] dark:text-slate-200">No. WhatsApp *</label>
+                        <input type="tel" id="co-wa" required placeholder="08123456789" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-[#5551FA]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold mb-1 text-[#1E1B4B] dark:text-slate-200">Email Google (Untuk Aktivasi Lisensi / Akses) *</label>
+                    <input type="email" id="co-email" required placeholder="nama@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-[#5551FA]">
+                </div>
+
+                <!-- Voucher Box -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0F0F23]/70 border border-slate-200 dark:border-slate-700/70 space-y-2">
+                    <label class="block font-bold text-[#1E1B4B] dark:text-slate-200">Punya Kode Voucher? (Opsional)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="co-voucher-input" placeholder="Masukkan kode voucher..." class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-700 font-mono uppercase text-xs focus:outline-none focus:border-[#5551FA]">
+                        <button type="button" id="btn-apply-voucher" class="px-4 py-2 rounded-xl bg-[#5551FA] hover:bg-[#3B38D4] text-white font-bold text-xs transition">
+                            Pakai
+                        </button>
+                    </div>
+                    <p id="co-voucher-msg" class="hidden text-[11px] font-bold"></p>
+                </div>
+
+                <!-- Summary Preview -->
+                <div class="p-3.5 rounded-2xl bg-[#F5F7FF] dark:bg-[#0F0F23] border border-[#C7D2FE] dark:border-[#5551FA]/30 space-y-1.5">
+                    <div class="flex justify-between text-slate-600 dark:text-slate-300">
+                        <span>Harga Paket</span>
+                        <span id="co-sum-base" class="font-bold">Rp 0</span>
+                    </div>
+                    <div id="co-sum-disc-row" class="hidden flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
+                        <span>Diskon Voucher</span>
+                        <span id="co-sum-disc">- Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-emerald-600 dark:text-emerald-400 text-[11px]">
+                        <span>Potongan Kode Unik Verifikasi</span>
+                        <span class="font-bold">- Rp 101 s/d - Rp 499</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-sm font-black text-[#1E1B4B] dark:text-white">
+                        <span>Estimasi Bayar</span>
+                        <span id="co-sum-est" class="text-[#5551FA] dark:text-[#7774FF]">Rp 0</span>
+                    </div>
+                </div>
+
+                <p id="co-form-error" class="hidden text-xs font-bold text-rose-500"></p>
+
+                <button type="submit" id="btn-submit-order" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#5551FA] to-[#3B38D4] hover:from-[#6366F1] hover:to-[#5551FA] text-white font-extrabold text-sm shadow-lg shadow-[#5551FA]/25 transition">
+                    Lanjut ke Pembayaran QRIS →
+                </button>
+            </form>
+
+            <!-- STEP 2: QRIS PAYMENT SCREEN -->
+            <div id="checkout-payment-step" class="hidden p-5 overflow-y-auto space-y-4 text-xs flex-1">
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-800">
+                    <div>
+                        <span class="text-[10px] text-slate-500 uppercase font-bold">No. Invoice</span>
+                        <div id="pay-order-id" class="font-mono font-black text-xs text-[#1E1B4B] dark:text-white">KD-...</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 font-bold text-[10px]">Menunggu Bayar</span>
+                </div>
+
+                <!-- Exact Amount Box -->
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-[#EEF2FF] to-[#E0E7FF] dark:from-[#0F0F23] dark:to-[#2D2A70]/50 border border-[#C7D2FE] dark:border-[#5551FA]/40 text-center space-y-2">
+                    <span class="text-[11px] font-bold text-slate-600 dark:text-blue-200">Total Transfer Tepat (Sudah Dikurangi Kode Unik):</span>
+                    <div class="flex items-center justify-center gap-2">
+                        <span id="pay-final-amount" class="text-2xl sm:text-3xl font-black text-[#5551FA] dark:text-white font-mono">Rp 0</span>
+                        <button type="button" id="btn-copy-amount" class="px-2.5 py-1.5 rounded-lg bg-[#5551FA] text-white text-[10px] font-bold hover:bg-[#3B38D4] transition">
+                            Salin
+                        </button>
+                    </div>
+                    <div id="pay-breakdown" class="text-[11px] text-slate-600 dark:text-slate-300"></div>
+                    <p class="text-[10px] font-bold text-amber-600 dark:text-amber-300">
+                        ⚠️ Transfer sesuai nominal tepat hingga 3 digit terakhir agar verifikasi instan!
+                    </p>
+                </div>
+
+                <!-- QRIS Image -->
+                <div class="text-center space-y-2">
+                    <div class="inline-block p-2 rounded-2xl bg-white border border-slate-200 shadow-md">
+                        <img src="assets/qris-kawandigi.jpg" alt="QRIS KawanDigi" class="w-60 sm:w-64 h-auto rounded-xl mx-auto">
+                    </div>
+                    <div>
+                        <a href="assets/qris-kawandigi.jpg" download="QRIS-KawanDigi.jpg" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#5551FA] dark:text-[#A6A1FD] hover:underline">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Simpan / Download Gambar QRIS</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Confirm via WhatsApp -->
+                <a id="btn-confirm-wa" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>Sudah Transfer? Konfirmasi via WhatsApp</span>
+                </a>
+            </div>
         </div>
     </div>
 

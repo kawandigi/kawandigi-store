@@ -42,12 +42,18 @@ export const CATALOG_PRODUCTS = [
             {
                 name: 'Lisensi 1 Device',
                 price: 'Rp 69.000',
+                priceNum: 69000,
+                tier: 'all_access',
+                deviceScope: 'single_device',
                 note: 'Terkunci khusus di 1 HP atau 1 PC',
                 waText: 'Halo Admin KawanDigi, saya ingin membeli Lisensi KawanDigi Creator Tools (1 Device - Rp 69.000).'
             },
             {
                 name: 'Lisensi All Device (VIP)',
                 price: 'Rp 99.000',
+                priceNum: 99000,
+                tier: 'all_access',
+                deviceScope: 'all_devices',
                 note: 'Bebas akses di banyak HP, Laptop, & PC (1 Email)',
                 waText: 'Halo Admin KawanDigi, saya ingin membeli Lisensi KawanDigi Creator Tools (All Device VIP - Rp 99.000).'
             }
