@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Console • kawandigi Official Store</title>
+    <link rel="icon" type="image/png" href="assets/icons/favicon.png">
+    <meta name="robots" content="noindex, nofollow">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#F5F7FF',
+                            100: '#E0E7FF',
+                            300: '#7774FF',
+                            400: '#6366F1',
+                            500: '#5551FA',
+                            600: '#3B38D4',
+                            700: '#2D2A70',
+                            800: '#1B1B3A',
+                            900: '#1E1B4B',
+                            950: '#0F0F23'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 dark:bg-[#0F0F23] text-[#1E1B4B] dark:text-[#F3F4F6] min-h-screen flex flex-col antialiased">
+
+    <!-- Login Gate -->
+    <div id="admin-login-gate" class="fixed inset-0 z-50 bg-slate-100 dark:bg-[#0F0F23] flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#5551FA] to-[#3B38D4] text-white flex items-center justify-center mx-auto shadow-lg shadow-[#5551FA]/30">
+                    <i data-lucide="shield-check" class="w-7 h-7"></i>
+                </div>
+                <h1 class="text-xl font-black text-[#1E1B4B] dark:text-white">Admin Console KawanDigi</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Masukkan PIN Admin untuk mengelola katalog toko, lisensi, dan member.</p>
+            </div>
+
+            <form id="admin-login-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">PIN Admin</label>
+                    <input type="password" id="admin-pin-input" required placeholder="Masukkan PIN..." class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:border-[#5551FA]">
+                </div>
+                <p id="admin-login-error" class="hidden text-xs font-bold text-rose-500"></p>
+                <button type="submit" id="btn-admin-login" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#5551FA] to-[#3B38D4] hover:from-[#6366F1] hover:to-[#5551FA] text-white font-extrabold text-sm shadow-lg shadow-[#5551FA]/25 transition">
+                    Masuk ke Dashboard
+                </button>
+            </form>
+
+            <div class="text-center pt-2 border-t border-slate-100 dark:border-slate-800">
+                <a href="index.html" class="text-xs font-bold text-slate-500 hover:text-[#5551FA] dark:text-slate-400 dark:hover:text-[#7774FF] transition">
+                    ← Kembali ke Halaman Toko
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Admin App (Hidden until authenticated) -->
+    <div id="admin-app" class="hidden flex-1 flex flex-col">
+        <!-- Top Bar -->
+        <header class="sticky top-0 z-30 bg-white/90 dark:bg-[#1B1B3A]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <img src="assets/icons/logo.png" alt="kawandigi" class="w-9 h-9 rounded-xl">
+                    <div class="leading-none">
+                        <span class="text-base font-black"><span class="logo-kawan">kawan</span><span class="logo-digi">digi</span></span>
+                        <span class="block text-[9px] font-black tracking-widest uppercase text-[#5551FA] dark:text-[#A6A1FD] mt-0.5">ADMIN CONSOLE</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <a href="index.html" target="_blank" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Lihat Toko</span>
+                    </a>
+                    <button type="button" id="btn-theme-toggle" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition" title="Ganti Tema">
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                    </button>
+                    <button type="button" id="btn-admin-logout" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1">
+            <!-- Summary Stats -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="p-4 rounded-2xl bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-800">
+                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Total Produk Toko</span>
+                    <div id="stat-total-products" class="text-2xl font-black mt-1 text-[#5551FA] dark:text-[#7774FF]">0</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-800">
+                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Lisensi Aktif</span>
+                    <div id="stat-active-licenses" class="text-2xl font-black mt-1 text-emerald-500">0</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-800">
+                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Stok Kode (Unused)</span>
+                    <div id="stat-unused-licenses" class="text-2xl font-black mt-1 text-amber-500">0</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-800">
+                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">User Terdaftar</span>
+                    <div id="stat-total-members" class="text-2xl font-black mt-1 text-[#1E1B4B] dark:text-white">0</div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <button type="button" data-tab="products" class="admin-tab active px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-[#5551FA] text-white">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    <span>Produk Toko</span>
+                </button>
+                <button type="button" data-tab="licenses" class="admin-tab px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-white dark:bg-[#1B1B3A] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span>Lisensi (Creator Tools)</span>
+                </button>
+                <button type="button" data-tab="members" class="admin-tab px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-white dark:bg-[#1B1B3A] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Daftar User</span>
+                </button>
+                <button type="button" data-tab="settings" class="admin-tab px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-white dark:bg-[#1B1B3A] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Pengaturan &amp; PIN</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: PRODUK TOKO -->
+            <section id="panel-products" class="admin-panel space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-black">Manajemen Katalog Produk</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Perubahan langsung tampil di halaman utama kawandigi.site.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-reset-products" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition">
+                            Reset Default
+                        </button>
+                        <button type="button" id="btn-add-product" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#5551FA] to-[#3B38D4] text-white text-xs font-extrabold shadow-md transition flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Tambah Produk</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="admin-products-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- TAB 2: LISENSI -->
+            <section id="panel-licenses" class="admin-panel hidden space-y-5">
+                <!-- Generator Box -->
+                <div class="p-5 rounded-2xl bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-black">Generate Kode Lisensi Baru</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Terhubung langsung ke database <code>kawandigi-db</code> milik tools.kawandigi.site.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">Paket / Tier</label>
+                            <select id="gen-lic-tier" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                                <option value="all_access">All-Access VIP (Semua Fitur)</option>
+                                <option value="ugc">AI UGC Affiliate Pro</option>
+                                <option value="drama">AI Drama &amp; Series Pro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">Cakupan Device</label>
+                            <select id="gen-lic-scope" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                                <option value="single_device">1 Device (Rp 69.000)</option>
+                                <option value="all_devices">All Device VIP (Rp 99.000)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">Jumlah Kode</label>
+                            <select id="gen-lic-count" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                                <option value="1">1 Kode</option>
+                                <option value="3">3 Kode</option>
+                                <option value="5">5 Kode</option>
+                                <option value="10">10 Kode</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">Catatan Pembeli (Opsional)</label>
+                            <input type="text" id="gen-lic-notes" placeholder="Nama / WA / Email pembeli" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs">
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-generate-license" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5551FA] to-[#3B38D4] text-white text-xs font-extrabold shadow-md transition flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Buat Kode Lisensi</span>
+                    </button>
+
+                    <!-- Newly Generated Output -->
+                    <div id="gen-lic-output" class="hidden p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
+                        <div class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">Kode Lisensi Berhasil Dibuat:</div>
+                        <div id="gen-lic-keys" class="space-y-1.5"></div>
+                    </div>
+                </div>
+
+                <!-- License List -->
+                <div class="p-5 rounded-2xl bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 class="text-sm font-black">Daftar Semua Lisensi</h3>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="filter-lic-status" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                                <option value="all">Semua Status</option>
+                                <option value="active">Active (Terpakai)</option>
+                                <option value="unused">Unused (Belum Dipakai)</option>
+                            </select>
+                            <input type="text" id="search-lic" placeholder="Cari kode / email / catatan..." class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs w-52">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase text-slate-500 dark:text-slate-400">
+                                <tr>
+                                    <th class="py-2.5 pr-3">Kode Lisensi</th>
+                                    <th class="py-2.5 px-3">Paket &amp; Scope</th>
+                                    <th class="py-2.5 px-3">Status</th>
+                                    <th class="py-2.5 px-3">User / Catatan</th>
+                                    <th class="py-2.5 pl-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-licenses-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: DAFTAR USER -->
+            <section id="panel-members" class="admin-panel hidden space-y-4">
+                <div class="p-5 rounded-2xl bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-black">Daftar User Terdaftar</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">User yang login menggunakan akun Google di tools.kawandigi.site.</p>
+                        </div>
+                        <input type="text" id="search-member" placeholder="Cari nama atau email..." class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs w-full sm:w-64">
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase text-slate-500 dark:text-slate-400">
+                                <tr>
+                                    <th class="py-2.5 pr-3">User</th>
+                                    <th class="py-2.5 px-3">Email</th>
+                                    <th class="py-2.5 px-3">Paket</th>
+                                    <th class="py-2.5 px-3">Terakhir Aktif</th>
+                                    <th class="py-2.5 pl-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-members-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: PENGATURAN & PIN -->
+            <section id="panel-settings" class="admin-panel hidden">
+                <div class="max-w-2xl p-6 rounded-2xl bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-800 space-y-5">
+                    <div>
+                        <h2 class="text-base font-black">Pengaturan Toko &amp; Keamanan</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Atur nomor WhatsApp order, harga spotlight Creator Tools, dan PIN Admin.</p>
+                    </div>
+
+                    <form id="admin-settings-form" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Nomor WhatsApp Admin (Format 628...)</label>
+                            <input type="text" id="set-wa-number" placeholder="6282245565454" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Harga Promo 1 Device (Rp)</label>
+                                <input type="number" id="set-price-1dev" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Harga Coret 1 Device (Rp)</label>
+                                <input type="number" id="set-orig-1dev" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Harga Promo All Device (Rp)</label>
+                                <input type="number" id="set-price-alldev" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Harga Coret All Device (Rp)</label>
+                                <input type="number" id="set-orig-alldev" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+                            <label class="block text-xs font-bold mb-1">Ubah PIN Admin (Kosongkan jika tidak ingin mengubah)</label>
+                            <input type="password" id="set-new-pin" placeholder="Minimal 4 karakter" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                        </div>
+
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5551FA] to-[#3B38D4] text-white text-xs font-extrabold shadow-md transition">
+                            Simpan Pengaturan
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Tambah / Edit Produk -->
+    <div id="modal-edit-product" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-[#1B1B3A] border border-slate-200 dark:border-slate-700 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="modal-edit-title" class="text-base font-black">Tambah Produk Baru</h3>
+                <button type="button" id="btn-close-edit-product" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="form-edit-product" class="p-5 overflow-y-auto space-y-3.5 text-xs flex-1">
+                <input type="hidden" id="prod-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold mb-1">Nama Produk *</label>
+                        <input type="text" id="prod-name" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Kategori</label>
+                        <select id="prod-category" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                            <option value="ai-creator">AI &amp; Konten Kreator</option>
+                            <option value="video-live">Video &amp; Live Tools</option>
+                            <option value="automation">Bisnis &amp; Otomatisasi</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold mb-1">Tagline Singkat</label>
+                    <input type="text" id="prod-tagline" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold mb-1">Harga Tampil</label>
+                        <input type="text" id="prod-price" placeholder="Rp 69.000 / Hubungi Admin" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Harga Coret (Opsional)</label>
+                        <input type="text" id="prod-orig-price" placeholder="Rp 399.000" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Badge (Opsional)</label>
+                        <input type="text" id="prod-badge" placeholder="TERLARIS / BARU" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold mb-1">Warna Badge</label>
+                        <select id="prod-badge-color" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                            <option value="brand">Ungu Brand</option>
+                            <option value="orange">Oranye Promo</option>
+                            <option value="emerald">Hijau Emerald</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Icon (Lucide)</label>
+                        <input type="text" id="prod-icon" value="sparkles" placeholder="sparkles, scissors, radio, bot" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">URL Aplikasi (Opsional)</label>
+                        <input type="url" id="prod-app-url" placeholder="https://tools.kawandigi.site" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold mb-1">Catatan Harga / Keterangan Singkat</label>
+                    <input type="text" id="prod-price-note" placeholder="Sekali bayar aktif selamanya" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700">
+                </div>
+
+                <div>
+                    <label class="block font-bold mb-1">Deskripsi Produk</label>
+                    <textarea id="prod-desc" rows="3" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700"></textarea>
+                </div>
+
+                <div>
+                    <label class="block font-bold mb-1">Daftar Fitur (1 fitur per baris)</label>
+                    <textarea id="prod-features" rows="4" placeholder="Fitur 1&#10;Fitur 2&#10;Fitur 3" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0F0F23] border border-slate-200 dark:border-slate-700"></textarea>
+                </div>
+
+                <div class="flex items-center gap-6 pt-1">
+                    <label class="inline-flex items-center gap-2 font-bold cursor-pointer">
+                        <input type="checkbox" id="prod-flagship" class="w-4 h-4 rounded accent-[#5551FA]">
+                        <span>Sorot sebagai Produk Flagship</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 font-bold cursor-pointer">
+                        <input type="checkbox" id="prod-enabled" checked class="w-4 h-4 rounded accent-[#5551FA]">
+                        <span>Tampilkan di Toko</span>
+                    </label>
+                </div>
+            </form>
+
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+                <button type="button" id="btn-cancel-edit-product" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Batal</button>
+                <button type="submit" form="form-edit-product" class="px-5 py-2 rounded-xl bg-[#5551FA] hover:bg-[#3B38D4] text-white text-xs font-extrabold">Simpan Produk</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="admin-toast" class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-[#1E1B4B] text-white text-xs font-bold shadow-2xl hidden"></div>
+
+    <script type="module" src="admin.js"></script>
+</body>
+</html>
